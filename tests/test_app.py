@@ -79,3 +79,30 @@ def test_log_lines_are_json():
     assert line["message"] == "hello"
     assert line["code"] == "abc"
     assert line["team"] == "T"
+
+
+def test_health_returns_503_when_database_fails(client, monkeypatch):
+    monkeypatch.setattr("app.storage.LinkStore.ping", lambda self: False)
+    r = client.get("/health")
+    assert r.status_code == 503
+    assert r.json()["status"] == "degraded"
+    assert r.json()["checks"]["database"] == "failing"
+
+
+def test_request_id_is_returned(client):
+    r = client.get("/health", headers={"X-Request-ID": "my-test-id"})
+    assert r.headers["X-Request-ID"] == "my-test-id"
+    # Without the header the app makes its own id.
+    assert len(client.get("/health").headers["X-Request-ID"]) == 12
+
+
+@pytest.mark.parametrize("code", ["ab", "has space", "bad!code", "x" * 33])
+def test_invalid_custom_code_is_rejected(client, code):
+    r = client.post("/api/links", json={"url": "https://example.com", "code": code})
+    assert r.status_code == 422
+
+
+def test_home_page_shows_team(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "Test Team" in r.text
