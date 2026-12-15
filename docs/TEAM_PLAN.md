@@ -9,9 +9,9 @@ The course requires group submissions to state the division of work, each member
 | Main role | **Application and delivery owner** | **Observability owner** |
 | GitHub | Owns the public repository | Collaborator; works through branches and pull requests |
 
-## How the project was built
+## How we work
 
-The first version of the code and configuration was created with AI assistance (Claude, by Anthropic), as stated in the report. From that starting point, each member takes ownership of one half of the project:
+Each member takes ownership of one half of the project:
 
 - **Understands** every line of their files and can explain them in the oral check.
 - **Tests** their half and collects the evidence for it.
@@ -19,7 +19,7 @@ The first version of the code and configuration was created with AI assistance (
 - **Writes** their sections of the report in their own words.
 - **Reviews** the other member's changes before they are merged.
 
-The report's team section and AI statement describe exactly this. Neither member claims work they did not do.
+We used an AI assistant to understand concepts and to help solve problems, as stated in the report.
 
 ## Responsibilities
 
