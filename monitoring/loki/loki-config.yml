@@ -1,0 +1,40 @@
+# Single-process Loki that stores everything on the local filesystem.
+# Good for a laptop demo; production would use object storage (S3, GCS...).
+auth_enabled: false            # no multi-tenancy, every request is tenant "fake"
+
+server:
+  http_listen_port: 3100
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  replication_factor: 1        # one copy only, we run one instance
+  ring:
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+
+schema_config:
+  configs:
+    - from: 2024-01-01
+      store: tsdb               # index format recommended since Loki 2.8
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  retention_period: 168h       # keep logs for 7 days
+  allow_structured_metadata: true
+
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+analytics:
+  reporting_enabled: false

@@ -1,0 +1,59 @@
+// Grafana Alloy collects container logs from Docker and pushes them to Loki.
+// (Alloy replaces Promtail, which reached end-of-life in 2026.)
+
+// 1. Find running containers through the Docker socket.
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+}
+
+// 2. Keep only containers that opted in with the label logging=loki,
+//    and turn Docker metadata into Loki labels.
+discovery.relabel "snip" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_logging"]
+    regex         = "loki"
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+// 3. Tail the logs of those containers.
+loki.source.docker "snip" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.snip.output
+  forward_to = [loki.process.json.receiver]
+}
+
+// 4. Parse each JSON log line and promote "level" to a label,
+//    so Grafana can filter with {level="error"} cheaply.
+loki.process "json" {
+  stage.json {
+    expressions = { level = "level", request_id = "request_id" }
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  // request_id has many unique values, so it is structured metadata, not a label.
+  stage.structured_metadata {
+    values = { request_id = "" }
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+// 5. Send the result to Loki.
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

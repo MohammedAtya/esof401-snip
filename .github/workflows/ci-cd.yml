@@ -1,0 +1,144 @@
+# CI/CD pipeline: build -> test -> package (Docker image, pushed to GHCR) -> deploy smoke test
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:          # allows a manual run from the Actions tab
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  build:
+    name: Build (install + lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Lint and format check (ruff)
+        run: |
+          ruff check app tests scripts
+          ruff format --check app tests scripts
+      - name: Byte-compile the application
+        run: python -m compileall -q app
+
+  # ---------------------------------------------------------------------------
+  test:
+    name: Test (pytest)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Run unit tests
+        run: pytest -v --junitxml=test-results.xml
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results.xml
+
+  # ---------------------------------------------------------------------------
+  package:
+    name: Package (Docker image -> GHCR)
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write          # needed to push to GitHub Container Registry
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      # Image name and tags: ghcr.io/<owner>/<repo>:latest and :sha-<short sha>
+      - name: Compute image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build image (load locally for the smoke test)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: snip:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test the image
+        run: |
+          docker run -d --name snip -p 8000:8000 snip:ci
+          for i in $(seq 1 20); do
+            curl -fs http://localhost:8000/health && exit 0
+            sleep 1
+          done
+          docker logs snip
+          exit 1
+
+      # Only push on main, never from pull requests.
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}   # built-in token, no secret committed
+
+      - name: Push image
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy (full stack smoke test)
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start app + Prometheus + Loki + Alloy + Grafana
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Generate traffic
+        run: python3 scripts/generate_traffic.py --seconds 20
+      - name: Check Prometheus scrapes the app
+        run: |
+          curl -fsG http://localhost:9090/api/v1/query \
+            --data-urlencode 'query=up{job="snip-app"}' | tee /tmp/up.json
+          grep -q '"value":\[[0-9.]*,"1"\]' /tmp/up.json
+      - name: Check logs arrived in Loki
+        run: |
+          sleep 10
+          curl -fsG http://localhost:3100/loki/api/v1/query_range \
+            --data-urlencode 'query={service="app"}' --data-urlencode 'limit=5' | tee /tmp/loki.json
+          grep -q '"values":\[\[' /tmp/loki.json
+      - name: Check Grafana is healthy
+        run: curl -fs http://localhost:3000/api/health
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --tail 100
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

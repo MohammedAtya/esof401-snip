@@ -1,0 +1,56 @@
+// Architecture diagram source. Regenerate with:
+//   dot -Tpng -Gdpi=200 docs/architecture.dot -o docs/architecture.png
+digraph snip {
+  rankdir=TB; fontname="Helvetica"; nodesep=0.35; ranksep=0.55; newrank=true;
+  node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#ffffff", color="#475569"];
+  edge [fontname="Helvetica", fontsize=9];
+
+  dev   [label="Developers\n(team members)", shape=ellipse, fillcolor="#f1f5f9"];
+  user  [label="Users / traffic\ngenerate_traffic.py", shape=ellipse, fillcolor="#f1f5f9"];
+
+  subgraph cluster_github {
+    label="GitHub (cloud)"; style="rounded,filled"; fillcolor="#eef2ff"; color="#6366f1"; fontsize=12;
+    repo [label="Public repository\ncode, tests, Dockerfile,\ncompose + tool configs"];
+    subgraph cluster_ci {
+      label="GitHub Actions: .github/workflows/ci-cd.yml"; style="rounded,dashed"; color="#6366f1"; fillcolor="#e0e7ff";
+      build [label="1. Build\npip install, ruff"];
+      test  [label="2. Test\npytest"];
+      pkg   [label="3. Package\ndocker build +\nsmoke test"];
+      dep   [label="4. Deploy\ncompose up +\nstack checks"];
+      build -> test -> pkg -> dep;
+    }
+    ghcr [label="GitHub Container\nRegistry (GHCR)\nghcr.io/<owner>/<repo>", fillcolor="#fef9c3"];
+  }
+
+  subgraph cluster_host {
+    label="Docker host: docker compose up (laptop / Codespaces / CI runner)"; style="rounded,filled"; fillcolor="#f8fafc"; color="#0f172a"; fontsize=12;
+    app  [label="Snip app (FastAPI)\n:8000\n/  /api/links  /r/{code}\n/health   /metrics", fillcolor="#dbeafe", color="#2563eb", penwidth=2];
+    sock [label="Docker engine\nstdout logs\n(docker.sock)", fillcolor="#e2e8f0"];
+    prom [label="Prometheus :9090\nscrape every 5s\nalert_rules.yml", fillcolor="#ffedd5", color="#ea580c"];
+    alloy[label="Grafana Alloy :12345\nparse JSON,\nlabel by level", fillcolor="#dcfce7", color="#16a34a"];
+    loki [label="Loki :3100\nlog storage", fillcolor="#dcfce7", color="#16a34a"];
+    graf [label="Grafana :3000\ndashboard + log search\n(provisioned from files)", fillcolor="#fae8ff", color="#a21caf", penwidth=2];
+  }
+
+  dev  -> repo  [label="git push", color="#334155"];
+  repo -> build [label="trigger on push/PR", color="#334155"];
+  pkg  -> ghcr  [label="push image\n(main only)", color="#334155"];
+  ghcr -> app   [label="image\n(docker pull)", style=dashed, color="#334155"];
+
+  user -> app   [label="HTTP requests", color="#2563eb"];
+  app  -> sock  [label="JSON logs\n(stdout)", color="#16a34a"];
+  sock -> alloy [label="read logs", color="#16a34a"];
+  alloy-> loki  [label="push", color="#16a34a"];
+  prom -> app   [label="GET /metrics\n(pull)", color="#ea580c", dir=back, arrowtail=normal];
+  graf -> prom  [label="PromQL", color="#a21caf", style=dashed];
+  graf -> loki  [label="LogQL", color="#a21caf", style=dashed];
+
+  legend [shape=plaintext, style="", label=<<TABLE BORDER="1" COLOR="#94a3b8" CELLBORDER="0" CELLSPACING="4">
+    <TR><TD><B>Legend</B></TD></TR>
+    <TR><TD ALIGN="LEFT"><FONT COLOR="#334155">&#9472;&#9472; code / CI / images</FONT></TD></TR>
+    <TR><TD ALIGN="LEFT"><FONT COLOR="#2563eb">&#9472;&#9472; user HTTP traffic</FONT></TD></TR>
+    <TR><TD ALIGN="LEFT"><FONT COLOR="#ea580c">&#9472;&#9472; metrics</FONT></TD></TR>
+    <TR><TD ALIGN="LEFT"><FONT COLOR="#16a34a">&#9472;&#9472; logs</FONT></TD></TR>
+    <TR><TD ALIGN="LEFT"><FONT COLOR="#a21caf">- - queries</FONT></TD></TR></TABLE>>];
+  { rank=same; dev; legend; }
+}

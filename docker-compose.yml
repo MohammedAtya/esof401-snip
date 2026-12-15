@@ -1,0 +1,89 @@
+# Starts the application and the whole observability stack with one command:
+#   docker compose up -d --build
+name: snip
+
+services:
+  # ---- The application ---------------------------------------------------------
+  app:
+    build: .
+    image: ${APP_IMAGE:-snip:local}
+    ports:
+      - "8000:8000"
+    environment:
+      TEAM_INFO: ${TEAM_INFO:-Mohammed Saleem Farag Ahmed Atya (20222022619) & Mohammed Najeeb Alhafidi (20232022076)}
+      APP_VERSION: ${APP_VERSION:-local}
+      LOG_LEVEL: INFO
+      # Small amount of injected faults so errors and slow requests show up in the demo.
+      CHAOS_ERROR_RATE: ${CHAOS_ERROR_RATE:-0.05}
+      CHAOS_SLOW_RATE: ${CHAOS_SLOW_RATE:-0.05}
+    volumes:
+      - app-data:/data
+    labels:
+      logging: loki          # tells Alloy to collect this container's logs
+    restart: unless-stopped
+
+  # ---- Monitoring: Prometheus scrapes /metrics ---------------------------------------
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  # ---- Logging: Loki stores logs, Alloy ships them --------------------------------------
+  loki:
+    image: grafana/loki:3.5.3
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./monitoring/loki/loki-config.yml:/etc/loki/config.yml:ro
+      - loki-data:/loki
+    command: -config.file=/etc/loki/config.yml
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v1.10.2
+    ports:
+      - "12345:12345"        # Alloy's own debug UI
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    depends_on:
+      - loki
+    restart: unless-stopped
+
+  # ---- Dashboards: Grafana reads Prometheus and Loki ---------------------------------
+  grafana:
+    image: grafana/grafana:12.1.1
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/snip-overview.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+    restart: unless-stopped
+
+volumes:
+  app-data:
+  prometheus-data:
+  loki-data:
+  grafana-data:
