@@ -35,3 +35,17 @@ groups:
         annotations:
           summary: "Snip p95 latency above 1s"
           description: "p95 latency is {{ $value | humanizeDuration }}."
+
+      # Fires when more than 10% of requests in the last minute returned 404:
+      # a broken short link was shared, or someone is guessing codes.
+      - alert: SnipHigh404Rate
+        expr: |
+          sum(rate(http_requests_total{job="snip-app", status="404"}[1m]))
+            /
+          sum(rate(http_requests_total{job="snip-app"}[1m])) > 0.10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 10% of requests ask for unknown short codes"
+          description: "404 share is {{ $value | humanizePercentage }} over the last minute."
