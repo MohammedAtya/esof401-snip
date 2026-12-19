@@ -95,7 +95,7 @@ Stop everything: `docker compose down`. Add `-v` to delete the stored data as we
 
 ## Evidence
 
-Screenshots taken after generating traffic are in [`docs/screenshots/`](docs/screenshots): the [Grafana dashboard](docs/screenshots/04-grafana-dashboard.png), [Prometheus targets](docs/screenshots/03-prometheus-targets.png), a [firing alert](docs/screenshots/08-prometheus-alert-firing.png), Loki [level filter](docs/screenshots/05-loki-filter-error.png) and [text search](docs/screenshots/06-loki-search.png), and the [Alloy pipeline](docs/screenshots/07-alloy-pipeline.png).
+Screenshots taken after generating traffic are in [`docs/screenshots/`](docs/screenshots): the [Grafana dashboard](docs/screenshots/04-grafana-dashboard.png), [Prometheus targets](docs/screenshots/03-prometheus-targets.png), a [firing alert](docs/screenshots/08-prometheus-alert-firing.png), Loki [level filter](docs/screenshots/05-loki-filter-error.png) and [text search](docs/screenshots/06-loki-search.png), and the [Alloy pipeline](docs/screenshots/07-alloy-pipeline.png). The [pipeline run](docs/screenshots/09-pipeline-run.png) and the [image in GitHub Container Registry](docs/screenshots/10-ghcr-package.png) show the delivery side.
 
 ## Development
 
