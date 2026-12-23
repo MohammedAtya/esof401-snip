@@ -1,6 +1,6 @@
 # Team plan and division of work
 
-The course requires group submissions to state the division of work, each member's roles and responsibilities, and how well each member has mastered the topic. This file is the source for that section of the report.
+The course requires group submissions to state the division of work, each member's roles and responsibilities, and how well each member has mastered the topic. Section 2 of the report has the details.
 
 | | Member 1 | Member 2 |
 |---|---|---|
@@ -13,10 +13,10 @@ The course requires group submissions to state the division of work, each member
 
 Each member takes ownership of one half of the project:
 
-- **Understands** every line of their files and can explain them in the oral check.
+- **Understands** every line of their files and can explain them.
 - **Tests** their half and collects the evidence for it.
 - **Extends** their half with their own changes, committed from their own GitHub account.
-- **Writes** their sections of the report in their own words.
+- **Is responsible for** their sections of the report.
 - **Reviews** the other member's changes before they are merged.
 
 We used an AI assistant to understand concepts and to help solve problems, as stated in the report.
@@ -36,64 +36,19 @@ We used an AI assistant to understand concepts and to help solve problems, as st
 | Traffic generator and monitoring/logging evidence | Alhafidi | Atya | `scripts/generate_traffic.py`, `docs/screenshots/03…08` |
 | Architecture diagram, tool choice, AI statement | Both | | `docs/architecture.dot`, report sections 3, 5, 9 |
 
-## Remaining tasks
-
-### Atya (application and delivery)
-
-| # | Task | Deliverable |
-|---|---|---|
-| A1 | Learn the owned files until every line can be explained | Can answer the practice questions below |
-| A2 | Run the full system test (README + test guide) | All steps pass |
-| A3 | Create the public GitHub repository, push, add Alhafidi as collaborator | Repository link |
-| A4 | Get a green pipeline run; check the image in GHCR (make the package public if needed) | Screenshots for report Figures 2–3 |
-| A5 | Own change: add at least one new test and push it through the pipeline | A commit from Atya's account |
-| A6 | Review and merge Alhafidi's pull request | PR review on GitHub |
-| A7 | Rewrite report sections 1, 4.1, 4.2, 6.1–6.2 in own words | Report text |
-
-### Alhafidi (observability)
-
-| # | Task | Deliverable |
-|---|---|---|
-| B1 | Learn the owned files until every line can be explained | Can answer the practice questions below |
-| B2 | Fresh-clone test on own laptop, using only the README | Notes on anything that did not work |
-| B3 | Add dashboard panels for metrics the app already exposes but no panel shows: `shortener_links_created_total`, `shortener_redirects_total`, `http_requests_in_progress` | Updated `snip-overview.json` |
-| B4 | Add an alert rule `SnipHigh404Rate` and show it firing | Updated `alert_rules.yml` + screenshot |
-| B5 | Submit B3 and B4 as a pull request from own GitHub account | PR with a green pipeline |
-| B6 | Retake the monitoring and logging screenshots after the changes | New report Figures 6–11 |
-| B7 | Rewrite report sections 4.3, 4.4, 6.3–6.5 and part of 7 in own words | Report text |
-
-### Both
-
-- Teach each other: each member explains their files to the other, then practises the questions for the other half.
-- Report: department on the cover, self-assessment, AI statement, lessons learned.
-- Optional 5-minute live presentation: Atya shows the pipeline, Alhafidi shows the dashboard and logs.
-- Each member uploads their own copy of the report and the repository link to Sanal Kampüs and checks the upload.
-
-## Schedule (deadline: 25 December, 23:59)
-
-| Dates | Atya | Alhafidi |
-|---|---|---|
-| Dec 15–16 | A1, A2, A3: learn, full test, create the repo, first green pipeline | B1: learn the monitoring and logging files |
-| Dec 17–18 | A4, A5: pipeline screenshots, own test through CI | B2, B3, B4, B5: clone test, panels, alert, pull request |
-| Dec 19–20 | A6, A7: review the PR, write report sections | B6, B7: new screenshots, write report sections |
-| Dec 21–22 | Teach each other and practise the oral questions | Same |
-| Dec 23 | Finish the shared report parts | Same |
-| Dec 24–25 | Each member uploads separately and checks the upload | Same |
-
 ## Self-assessment of mastery
 
-Fill this in honestly at the end. The instructor may ask either member to explain any file.
+1 = we know the basics, 5 = we can explain it and change it without help.
 
-| Topic | Atya (1–5) | Alhafidi (1–5) | Notes |
+| Topic | Atya | Alhafidi | What we can show |
 |---|---|---|---|
-| Python app, logging, tests | | | |
-| Docker and Compose | | | |
-| GitHub Actions | | | |
-| Prometheus and PromQL | | | |
-| Grafana dashboards | | | |
-| Loki, LogQL and Alloy | | | |
+| Docker and Docker Compose | 4 | 4 | Two-stage Dockerfile, health check, compose file with 5 services |
+| GitHub Actions (CI/CD) | 4 | 4 | 4-stage pipeline, image pushed to the registry without passwords |
+| Prometheus and PromQL | 4 | 4 | Our own metrics, 4 alert rules, queries for rates and response times |
+| Grafana dashboards | 4 | 4 | Data sources and a 13-panel dashboard created from files |
+| Loki, LogQL and Alloy | 4 | 4 | Log collection from Docker, JSON parsing, search and filter by level |
 
-## Oral check: practice questions
+## Practice questions
 
 **Atya's half**
 - What does `--factory` do in the Dockerfile `CMD`? Why does the image run as `appuser`?

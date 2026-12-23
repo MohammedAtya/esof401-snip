@@ -50,12 +50,13 @@ The two `CHAOS_*` settings exist only for the demonstration. They make sure erro
 Requirements: Docker Engine 24+ with the Compose plugin, at least 8 GB of RAM, and free ports 8000, 9090, 3000, 3100 and 12345. GitHub Codespaces also works.
 
 ```bash
-git clone https://github.com/<owner>/<repo>.git
-cd <repo>
-cp .env.example .env          # then put your names / student IDs in TEAM_INFO
+git clone https://github.com/MohammedAtya/esof401-snip.git
+cd esof401-snip
 docker compose up -d --build
 docker compose ps             # app should be "healthy"
 ```
+
+The defaults work without any setup. To change a setting, such as the Grafana password, copy `.env.example` to `.env` and edit it before starting.
 
 Generate traffic: normal requests plus some 404, 422 and 500 responses and slow redirects.
 
@@ -68,8 +69,8 @@ Open the tools:
 | Tool | URL | Notes |
 |---|---|---|
 | App | http://localhost:8000 | `/health`, `/metrics`, `/docs` (Swagger UI) |
-| Grafana | http://localhost:3000 | Log in with `admin` / `admin` or the values in `.env`. The **Snip** dashboard is the home page |
-| Prometheus | http://localhost:9090 | *Status → Targets* shows `snip-app` UP. *Alerts* lists the 3 rules |
+| Grafana | http://localhost:3000 | Log in with `admin` / `admin`, or with the values from `.env` if you created one. The **Snip** dashboard is the home page |
+| Prometheus | http://localhost:9090 | *Status → Targets* shows `snip-app` UP. *Alerts* lists the 4 rules |
 | Alloy UI | http://localhost:12345 | Shows the log pipeline graph |
 | Loki API | http://localhost:3100/ready | Query Loki through Grafana → *Explore* → *Loki* |
 
@@ -115,10 +116,10 @@ uvicorn app.main:create_app --factory --reload   # run without Docker
 |---|---|
 | **Build** | Installs dependencies, runs the `ruff` lint and format checks, byte-compiles the app |
 | **Test** | Runs `pytest` and uploads a JUnit report as a pipeline artifact |
-| **Package** | Builds the Docker image, starts it and checks `/health`. On `main` it pushes the image to `ghcr.io/<owner>/<repo>` with the tags `latest` and `sha-<commit>` |
+| **Package** | Builds the Docker image, starts it and checks `/health`. On `main` it pushes the image to `ghcr.io/mohammedatya/esof401-snip` with the tags `latest` and `sha-<commit>` |
 | **Deploy** | Starts the full stack with `docker compose`, generates traffic, then checks that Prometheus scrapes the app, Loki received logs and Grafana is healthy |
 
-No secrets are committed. Pushing to the registry uses the built-in `GITHUB_TOKEN`, and the Grafana password comes from `.env`, which git ignores.
+No secrets are committed. Pushing to the registry uses the built-in `GITHUB_TOKEN`, and a custom Grafana password goes in `.env`, which git ignores.
 
 ## Repository layout
 
